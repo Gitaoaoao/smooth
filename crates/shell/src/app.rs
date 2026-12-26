@@ -563,6 +563,7 @@ impl App {
             }
             Tick::Haul => self.haul(),
             Tick::Look => {
+                self.windows();
                 self.look_around();
                 self.after(Tick::Look, 2000);
             }
@@ -1071,10 +1072,11 @@ impl App {
     /// Everything about how it looks: language, colours, motion.
     pub fn look(&mut self) {
         let (cfg, sys) = (&self.st.cfg, self.st.look);
-        smooth_core::i18n::set_polish(match cfg.general.language {
-            Lang::Auto => sys.polish,
-            Lang::En => false,
-            Lang::Pl => true,
+        smooth_core::i18n::set_lang(match cfg.general.language {
+            Lang::Auto => if sys.chinese { smooth_core::i18n::Lang::Zh } else if sys.polish { smooth_core::i18n::Lang::Pl } else { smooth_core::i18n::Lang::En },
+            Lang::En => smooth_core::i18n::Lang::En,
+            Lang::Pl => smooth_core::i18n::Lang::Pl,
+            Lang::Zh => smooth_core::i18n::Lang::Zh,
         });
         let dark = match cfg.look.theme {
             Theme::Dark => true,
@@ -1324,12 +1326,24 @@ impl App {
             let known = exe.contains("\\steamapps\\common\\") || self.st.cfg.games.exes.iter().any(|e| exe.ends_with(&e.to_lowercase())) || wins::listed_game(&exe);
             wins::fullscreen(front).is_some() && known || wins::game_running()
         };
+        // Safety net: if we were in game mode but the foreground is no longer a fullscreen
+        // game and Windows no longer reports a game running, force recovery even when the
+        // stale window list still marks the monitor as covered.
+        let game = if self.game && !game && wins::fullscreen(front).is_none() && !wins::game_running() {
+            false
+        } else {
+            game
+        };
         if game != self.game {
             self.game = game;
             if game {
                 self.close(false);
                 keys::stop();
             } else {
+                // Aggressive recovery: refresh the window list, close all panels,
+                // re-take keyboard, and re-show the bar.
+                self.windows();
+                self.close(true);
                 self.take_over();
             }
             for s in &self.screens {
