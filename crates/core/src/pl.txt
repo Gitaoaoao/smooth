@@ -178,6 +178,7 @@ Search with = Szukaj w
 Display = Ekran
 Bluetooth and devices = Bluetooth i urządzenia
 Wi-Fi = Wi-Fi
+Bluetooth = Bluetooth
 Network and internet = Sieć i internet
 Colours = Kolory
 Installed apps = Zainstalowane aplikacje
