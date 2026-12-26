@@ -1343,7 +1343,7 @@ impl App {
                 // Aggressive recovery: refresh the window list, close all panels,
                 // re-take keyboard, and re-show the bar.
                 self.windows();
-                self.close(true);
+                self.close(false);
                 self.take_over();
             }
             for s in &self.screens {
